@@ -581,6 +581,7 @@
   td.yc { font-family: var(--font-mono); }
   /* 계약 스티커: FA = 파랑, 비FA = 초록, 옵트아웃 = 빨강, 50% 감면 = 보라 */
   .badge.fa { background: color-mix(in srgb, var(--cat-1) 18%, var(--card)); color: var(--cat-1); }
+  .badge.ann { background: color-mix(in srgb, var(--ink-2) 16%, var(--card)); color: var(--ink-2); }
   .badge.nfa { background: color-mix(in srgb, var(--cat-2) 20%, var(--card)); color: var(--cat-2); }
   .badge.oo { background: var(--critical); color: #fff; }
   .badge.ex50 { background: color-mix(in srgb, var(--cat-5) 22%, var(--card)); color: var(--cat-5); }
@@ -692,6 +693,9 @@
   .cc-type.trade { color: var(--accent); } .cc-type.adjust { color: var(--cat-1); } .cc-type.new { color: var(--good); } .cc-type.edit { color: var(--k-opt); } .cc-type.delete { color: var(--critical); }
   td.yc .cu { box-shadow: inset 0 -2px 0 var(--accent); }
   .row-act { margin-left: 6px; opacity: .55; }
+  .oblock { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 10px 0 0 calc(50% + 7px); position: relative; }
+  .oblock .x-btn { position: absolute; top: -4px; right: -4px; }
+  @media (max-width: 640px) { .oblock { margin-left: 0; } }
   .fhint { font-size: 12px; color: var(--cat-2); line-height: 1.4; }
   #f-nonfa:disabled + * , label:has(#f-nonfa:disabled) { cursor: not-allowed; }
   tr:hover .row-act { opacity: 1; }
@@ -771,7 +775,7 @@
         <h4>표 읽는 법</h4>
         <ul>
           <li>순위가 색으로 강조된 40명이 그해 경쟁균형세 산정 대상입니다. 연봉 칸 아래 %는 상위 40인 합계에서 차지하는 비율입니다.</li>
-          <li><span class="badge fa">FA</span> <span class="badge nfa">비FA</span> 스티커는 계약 종류와 만료 연도, 그 아래 굵은 글씨는 계약 규모입니다(옵션 연장이 있으면 "5+3년").</li>
+          <li><span class="badge fa">FA</span> <span class="badge nfa">비FA</span> <span class="badge ann">단년</span> 스티커는 계약 종류와 만료 연도, 그 아래 굵은 글씨는 계약 규모입니다(옵션 연장이 있으면 "5+3년").</li>
           <li><b>파란 테두리</b>는 보장 기간, <b>주황 테두리</b>는 옵션 연장 기간입니다.</li>
           <li><b>보라색 칸</b>과 <span class="badge ex50">50%</span>는 예외선수(제185조) 50% 감면 후 금액입니다.</li>
           <li><b>연한 초록 "FA"</b> 칸은 그 시즌을 앞두고 FA 자격을 얻는 해입니다.</li>
@@ -784,7 +788,7 @@
           <li>이름 밑 <span class="help-pen" aria-hidden="true"></span> 버튼: 계약 총 설정(새 계약·기존 계약 수정, 빨간 <b>계약 파기 및 재생성</b>).</li>
           <li><b>구분 칸</b>을 누르면 계약 정보(해마다 계약금 몫·연봉·옵션 막대, 남은 계약 총액)가 열립니다.</li>
           <li>계약 기간의 <b>연봉 칸</b>을 누르면 옵션 실수령액(억 또는 배율)을, 2026년 이전 체결 계약은 연봉도 고칠 수 있습니다. 총액을 넘기면 자동 최적화를 고를 수 있습니다.</li>
-          <li>새 계약이 기존 계약과 겹치면 파기·유지·돌아가기 중에서 고릅니다. 예상 FA 시기보다 먼저 시작하는 다년계약은 자동으로 비FA가 됩니다.</li>
+          <li>새 계약이 기존 계약과 겹치면 파기·유지·돌아가기 중에서 고릅니다. 예상 FA 시기보다 먼저 시작하는 다년계약은 자동으로 비FA가 되고, 그 시기의 1년 계약은 단년(연봉) 계약으로 처리됩니다. FA 계약은 1년도 가능합니다. 옵션 연장은 <b>+ 옵션 연장 이어 붙이기</b>로 2+1+1년처럼 여러 개 붙일 수 있습니다.</li>
           <li><b>커스텀 계약</b> 탭의 <b>⇄ 트레이드</b>로 선수(최대 5명)·현금·지명권(최대 2장)을 주고받을 수 있습니다.</li>
         </ul>
       </section>
@@ -927,16 +931,18 @@
     <div class="fgrid" id="f-terms">
       <label>구단 <select id="f-team"></select></label>
       <label>계약 시작 시즌 <select id="f-start"></select></label>
-      <label>보장 연수 <input id="f-years" type="number" min="1" max="15" step="1" value="4"></label>
+      <label>보장 연수 <input id="f-years" type="number" min="0" max="15" step="1" value="4"></label>
       <label>계약금 (억) <input id="f-bonus" type="number" min="0" step="0.1" value="0"></label>
       <label>보장 연봉 총액 (억) <input id="f-salary" type="number" min="0" step="0.1" value="0"></label>
       <label>보장 기간 옵션 (억) <input id="f-option" type="number" min="0" step="0.1" value="0"></label>
       <label>옵션 연장 연수 <input id="f-oyears" type="number" min="0" max="5" step="1" value="0"></label>
       <label>옵션 연장 금액 (억) <input id="f-oamount" type="number" min="0" step="0.1" value="0"></label>
     </div>
+    <div id="f-oblocks"></div>
+    <div class="frow"><button type="button" class="btn sm" id="f-oadd" title="앞 옵션이 실행돼야 이어지는 옵션을 하나 더 붙입니다 (예: 2+1+1년)">+ 옵션 연장 이어 붙이기</button></div>
     <div class="frow"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-peryear-on"> 연도별 산정액 직접 입력</label>
       <input id="f-peryear" placeholder="억 단위, 쉼표로 구분 (보장 연도 다음 옵션 연장 연도 순)" hidden></div>
-    <div class="frow"><label style="flex-direction:row;align-items:center;gap:8px" title="원소속 구단과 FA 전에 맺는 다년계약. 산정 방식은 같고, 표와 커스텀 계약 탭에 비FA로 표시됩니다"><input type="checkbox" id="f-nonfa"> 비FA 다년계약</label><span class="fhint" id="f-nonfa-note" hidden></span></div>
+    <div class="frow"><label style="flex-direction:row;align-items:center;gap:8px" title="FA 자격을 얻기 전 원소속 구단과 맺는 계약. 산정 방식은 같고, 표와 커스텀 계약 탭에 비FA로 표시됩니다"><input type="checkbox" id="f-nonfa"> 비FA 계약</label><span class="fhint" id="f-nonfa-note" hidden></span></div>
     <div class="frow"><label>메모 <input id="f-note" maxlength="200" placeholder="예: 2026 FA 이적 가정"></label></div>
     <div class="gap-note" id="f-gapnote" hidden></div>
     <div class="preview" id="f-preview"></div>
@@ -1127,21 +1133,34 @@
     if (c.nonFa) for (const y in out) out[y].nf = true;
     return out;
   }
+  // 옵션 연장 블록: 앞 옵션이 실행돼야 이어지는 옵션을 여러 개 붙일 수 있다 (최주환 2+1+1년).
+  // 예전 저장분(optYears/optAmount 한 덩어리)은 블록 하나로 읽는다. optYears/optAmount는 항상 블록 합계.
+  function optBlocksOf(c) {
+    if (Array.isArray(c.optBlocks) && c.optBlocks.length)
+      return c.optBlocks.map(b => ({ years: Math.max(0, Math.round(num(b.years))), amount: num(b.amount) })).filter(b => b.years > 0);
+    const oy = Math.max(0, Math.round(c.optYears || 0));
+    return oy ? [{ years: oy, amount: num(c.optAmount) }] : [];
+  }
+  // 보장 연수: 0은 보장 기간이 이미 지난 계약(옵션만 남음)을 고칠 때만
+  const gYearsOf = (c) => { const n = Math.max(0, Math.round(c.years || 0)); return n || (optBlocksOf(c).length ? 0 : 1); };
   function customCellsRaw(c) {
     const out = {};
-    const n = Math.max(1, Math.round(c.years || 1)), oy = Math.max(0, Math.round(c.optYears || 0));
+    const n = gYearsOf(c), blocks = optBlocksOf(c), oy = blocks.reduce((s, b) => s + b.years, 0);
     const end = c.start + n + oy - 1;
-    const optShare = num(c.option) / n * 1e4;
+    const optShare = n ? num(c.option) / n * 1e4 : 0;
+    const blockOf = []; blocks.forEach((b, bi) => { for (let i = 0; i < b.years; i++) blockOf.push(bi); });
     if (Array.isArray(c.perYear) && c.perYear.length) {
       c.perYear.forEach((e, i) => {
         const y = c.start + i, isExt = i >= n, v = num(e) * 1e4;
-        out[y] = { v, lo: isExt ? v : Math.max(0, v - optShare), k: isExt ? 'O' : 'G', end, m: '커스텀', cu: c.id, opt: isExt ? 0 : Math.min(v, optShare) };
+        out[y] = { v, lo: isExt ? v : Math.max(0, v - optShare), k: isExt ? 'O' : 'G', end, m: '커스텀', cu: c.id, opt: isExt ? 0 : Math.min(v, optShare),
+                   ...(isExt ? { ob: blockOf[i - n] ?? 0 } : {}) };
       });
       return out;
     }
-    const base = (num(c.bonus) + num(c.salary)) / n * 1e4;
+    const base = n ? (num(c.bonus) + num(c.salary)) / n * 1e4 : 0;
     for (let i = 0; i < n; i++) out[c.start + i] = { v: base + optShare, lo: base, k: 'G', end, m: '커스텀', cu: c.id, opt: optShare };
-    for (let i = 0; i < oy; i++) { const v = num(c.optAmount) / oy * 1e4; out[c.start + n + i] = { v, lo: v, k: 'O', end, m: '커스텀', cu: c.id }; }
+    let y = c.start + n;
+    blocks.forEach((b, bi) => { const v = b.amount / b.years * 1e4; for (let i = 0; i < b.years; i++) out[y++] = { v, lo: v, k: 'O', end, m: '커스텀', cu: c.id, ob: bi }; });
     return out;
   }
 
@@ -1442,7 +1461,7 @@
       }
       const c = p.cells[y];
       if (!c || !'GO'.includes(c.k)) return null;
-      return `${c.k}:${c.cu || 'base'}:${c.end || ''}`;
+      return `${c.k}:${c.cu || 'base'}:${c.end || ''}:${c.ob ?? ''}`;
     };
     const segCls = (p, y) => {
       const key = segKey(p, y);
@@ -1468,7 +1487,7 @@
       const exYears = YEARS.filter(y => p.cells[y]?.ex);
       const k = p.isGone ? null : rowContract(p);
       // 구분 칸: 윗줄 = FA/비FA ~만료 + 옵트아웃(연도 미상), 아랫줄 = 계약 규모 + 50% 감면, 그 아래 기타 상태
-      const l1 = k ? `<span class="badge ${k.fa ? 'fa' : 'nfa'}" title="${k.fa ? 'FA 계약' : '비FA 다년계약'} · 보장 ${k.g.s}~${k.g.e}${k.x ? ` · 옵션 연장 ~${k.x.e}` : ''}">${k.fa ? 'FA' : '비FA'} ~${k.g.e}</span>`
+      const l1 = k ? `<span class="badge ${k.annual ? 'ann' : k.fa ? 'fa' : 'nfa'}" title="${k.annual ? 'FA 전 단년(연봉) 계약' : k.fa ? 'FA 계약' : '비FA 다년계약'} · 보장 ${k.g.s}~${k.g.e}${k.x ? ` · 옵션 연장 ~${k.x.e}` : ''}">${kindLabel(k)} ~${k.g.e}</span>`
         + (p.ooAny ? `<span class="badge oo" title="옵트아웃 조항(행사 연도 미상)">옵트아웃</span>` : '') : '';
       const l2 = (k ? `<b class="ct-total">${contractLabel(k)}</b>` : '')
         + (exNow ? `<span class="badge ex50" title="${year} 예외선수(제185조): 상한 계산 시 50%">50% 감면</span>` : '');
@@ -1592,8 +1611,9 @@
       const per = Object.entries(cells).map(([y, v]) => `${String(y).slice(2)}: ${fmtEok2(v.v)}`).join(' · ');
       const n = c.years || 0, oy = c.optYears || 0;
       const total = c.type === 'delete' ? '' : (Array.isArray(c.perYear) && c.perYear.length ? c.perYear.reduce((s, v) => s + num(v), 0) : num(c.bonus) + num(c.salary) + num(c.option) + num(c.optAmount));
-      const period = c.type === 'delete' ? `${c.origStart}~${c.origEnd}` : `${c.start}~${c.start + n - 1}${oy ? ` (+${oy}년 옵션)` : ''}`;
-      const comp = (c.nonFa ? '비FA 다년 · ' : '') + (c.type === 'delete' ? '계약 삭제' : (Array.isArray(c.perYear) && c.perYear.length) ? '연도별 산정액 직접 입력' : `계약금 ${num(c.bonus)} · 연봉 ${num(c.salary)} · 옵션 ${num(c.option)}${oy ? ` · 연장옵션 ${num(c.optAmount)}` : ''}`);
+      const obs = c.type === 'delete' ? [] : optBlocksOf(c);
+      const period = c.type === 'delete' ? `${c.origStart}~${c.origEnd}` : `${n ? `${c.start}~${c.start + n - 1}` : `${c.start}~`}${oy ? ` (+${obs.map(b => b.years).join('+')}년 옵션)` : ''}`;
+      const comp = (c.nonFa ? '비FA · ' : c.annual ? '단년(연봉) · ' : '') + (c.type === 'delete' ? '계약 삭제' : (Array.isArray(c.perYear) && c.perYear.length) ? '연도별 산정액 직접 입력' : `계약금 ${num(c.bonus)} · 연봉 ${num(c.salary)} · 옵션 ${num(c.option)}${oy ? ` · 연장옵션 ${obs.map(b => num(b.amount)).join(' + ')}` : ''}`);
       return `<tr>
         <td><span class="cc-type ${esc(c.type)}">${TYPE[c.type] || ''}</span></td>
         <td class="name">${esc(c.name)}</td>
@@ -1699,14 +1719,15 @@
     const ct = (p?.ct || []).slice().sort((a, b) => a.s - b.s);
     const out = [];
     for (const c of ct) {
-      if (c.o && out.length && out[out.length - 1].e + 1 === c.s && !out[out.length - 1].ext) { const g = out[out.length - 1]; g.ext = c; g.e = c.e; continue; }
-      out.push({ ...c, ext: null, gs: c.s, ge: c.e });
+      const last = out[out.length - 1];
+      if (c.o && last && last.e + 1 === c.s && last.sg === c.sg) { (last.exts ||= []).push(c); last.ext = mergeParts(last.exts); last.e = c.e; continue; }
+      out.push({ ...c, ext: null, exts: null, gs: c.s, ge: c.e });
     }
     return out;
   }
   function fillOrig(p) {
     const opts = contractOptions(p);
-    $('f-orig').innerHTML = opts.length ? opts.map((c, i) => `<option value="${i}">${c.gs}~${c.e} · ${c.o && !c.ext ? '옵션 구간' : '보장 ' + (c.ge - c.gs + 1) + '년'} ${c.tot}억${c.ext ? ` + 옵션연장 ${c.ext.tot}억` : ''}</option>`).join('')
+    $('f-orig').innerHTML = opts.length ? opts.map((c, i) => `<option value="${i}">${c.gs}~${c.e} · ${c.o ? '옵션 구간' : '보장 ' + (c.ge - c.gs + 1) + '년'} ${c.tot}억${c.exts ? ` + 옵션연장 ${c.exts.map(q => fmtE(q.tot) + '억').join(' + ')}` : ''}</option>`).join('')
       : '<option value="">수정할 수 있는 다년계약이 없습니다</option>';
     return opts;
   }
@@ -1731,20 +1752,22 @@
     const opts = contractOptions(p);
     const c = opts[+$('f-orig').value];
     if (!c) return;
-    const n = c.o && !c.ext ? c.n : (c.ge - c.gs + 1);
+    const n = c.ge - c.gs + 1;
     $('f-team').value = c.team || p.team; $('f-start').value = String(Math.max(c.gs, YEARS[0]));
     $('f-years').value = n; $('f-bonus').value = c.o ? 0 : c.bon; $('f-option').value = c.o ? 0 : c.opt;
     $('f-salary').value = +(c.tot - (c.o ? 0 : c.bon) - (c.o ? 0 : c.opt)).toFixed(2);
-    $('f-oyears').value = c.ext ? c.ext.n : 0; $('f-oamount').value = c.ext ? c.ext.tot : 0;
+    setOptBlocks((c.exts || []).map(q => ({ years: q.n, amount: q.tot })));
     $('f-nonfa').checked = c.fa === false;
     // 2026년 이전 체결 계약은 연도별 연봉이 달라 지금 표의 값을 그대로 연도별 입력에 채운다
     const base = M.teams[c.team || p.team]?.players.find(x => x.pid === p.pid);
     if (base && (c.sg < 2026 || c.gs < YEARS[0])) {
       const ys = []; for (let y = Math.max(c.gs, YEARS[0]); y <= c.e; y++) if (base.cells[y]) ys.push(fmtEok2(base.cells[y].v).replace(/,/g, ''));
       $('f-peryear-on').checked = true; $('f-peryear').value = ys.join(', ');
-      if (c.gs < YEARS[0]) $('f-years').value = Math.max(1, (c.ge) - YEARS[0] + 1);
+      // 보장 기간이 이미 지난 계약은 보장 0년 + 남은 옵션 연장만
+      if (c.gs < YEARS[0]) $('f-years').value = Math.max(0, (c.ge) - YEARS[0] + 1);
+      if (c.ge < YEARS[0]) setOptBlocks((c.exts || []).filter(q => q.e >= YEARS[0]).map(q => ({ years: q.e - Math.max(q.s, YEARS[0]) + 1, amount: q.tot })));
     } else { $('f-peryear-on').checked = false; $('f-peryear').value = ''; }
-    form.orig = { s: Math.max(c.gs, YEARS[0]), e: c.e };
+    form.orig = { s: Math.max(c.gs, YEARS[0]), e: c.e, ge: c.ge };
     syncForm();
   }
 
@@ -1767,6 +1790,37 @@
     return due;
   }
 
+  // 옵션 연장 ①은 f-oyears/f-oamount, ②부터는 #f-oblocks 안의 줄
+  const MAX_OBLOCKS = 4;
+  function addOptBlockRow(b = { years: 1, amount: 0 }) {
+    const box = $('f-oblocks'), i = box.children.length + 2;
+    const row = document.createElement('div'); row.className = 'fgrid oblock';
+    row.innerHTML = `<label>옵션 연장 ${i} 연수 <input class="ob-y" type="number" min="1" max="5" step="1" value="${b.years}"></label>
+      <label>옵션 연장 ${i} 금액 (억) <input class="ob-a" type="number" min="0" step="0.1" value="${b.amount}"></label>
+      <button type="button" class="x-btn" title="이 옵션 빼기" aria-label="옵션 연장 ${i} 빼기">✕</button>`;
+    row.querySelectorAll('input').forEach(x => x.addEventListener('input', preview));
+    row.querySelector('.x-btn').addEventListener('click', () => { row.remove(); renumberOptBlocks(); preview(); });
+    box.appendChild(row); renumberOptBlocks();
+  }
+  function renumberOptBlocks() {
+    [...$('f-oblocks').children].forEach((row, j) => {
+      const [l1, l2] = row.querySelectorAll('label');
+      l1.firstChild.textContent = `옵션 연장 ${j + 2} 연수 `; l2.firstChild.textContent = `옵션 연장 ${j + 2} 금액 (억) `;
+    });
+    $('f-oadd').disabled = $('f-oblocks').children.length >= MAX_OBLOCKS - 1 || $('f-oyears').disabled;
+  }
+  function setOptBlocks(blocks) {
+    $('f-oyears').value = blocks[0]?.years || 0; $('f-oamount').value = blocks[0]?.amount || 0;
+    $('f-oblocks').innerHTML = '';
+    blocks.slice(1).forEach(b => addOptBlockRow(b));
+    renumberOptBlocks();
+  }
+  function readOptBlocks() {
+    const out = [{ years: Math.round(num($('f-oyears').value)), amount: num($('f-oamount').value) }];
+    for (const row of $('f-oblocks').children) out.push({ years: Math.round(num(row.querySelector('.ob-y').value)), amount: num(row.querySelector('.ob-a').value) });
+    return out;
+  }
+
   function readForm() {
     const t = ftype();
     const text = $('f-player').value.trim();
@@ -1780,23 +1834,41 @@
     if (t !== 'new') {
       const c = contractOptions(p)[+$('f-orig').value];
       if (!c) errs.push('대상 계약을 고르세요.');
-      else { it.origStart = Math.max(c.gs, YEARS[0]); it.origEnd = c.e; it.origLabel = `${c.gs}~${c.e} ${c.tot}억`; }
+      else {
+        it.origStart = Math.max(c.gs, YEARS[0]); it.origEnd = c.e; it.origLabel = `${c.gs}~${c.e} ${c.tot}억`;
+        if (c.ge < YEARS[0]) it.pastG = { n: c.ge - c.gs + 1, tot: c.tot };     // 이미 끝난 보장 구간 (규모 표기용: 2+1+1년)
+      }
     }
     if (t === 'delete') { it.team = it.fromTeam; return { it, errs }; }
     it.team = $('f-team').value; it.start = +$('f-start').value;
     it.years = Math.round(num($('f-years').value)); it.bonus = num($('f-bonus').value); it.salary = num($('f-salary').value);
-    it.option = num($('f-option').value); it.optYears = Math.round(num($('f-oyears').value)); it.optAmount = num($('f-oamount').value);
-    // 예상 FA 시기보다 먼저 시작하는 새 다년계약은 비FA (계약금 유무와 무관: 김재환처럼 계약금 있는 비FA 다년계약도 있음)
-    const due = t === 'new' && it.years >= 2 ? faDueOf(it.pid, it.start) : null;
-    const forced = due != null && it.start < due, nf = $('f-nonfa'), nfNote = $('f-nonfa-note');
-    if (forced) { nf.checked = true; nf.disabled = true; nf.dataset.forced = '1'; }
+    it.option = num($('f-option').value);
+    const ob = readOptBlocks();
+    const obUsed = ob.filter(b => b.years > 0 || b.amount > 0);
+    it.optYears = ob.reduce((s, b) => s + Math.max(0, b.years), 0); it.optAmount = ob.reduce((s, b) => s + b.amount, 0);
+    if (obUsed.length > 1) it.optBlocks = ob.filter(b => b.years > 0).map(b => ({ years: b.years, amount: b.amount }));
+    // FA/비FA 판정 (계약금 유무와 무관: 김재환처럼 계약금 있는 비FA 다년계약도 있음)
+    //  - 예상 FA 시기보다 먼저 시작하는 다년계약(보장+옵션 2년 이상) -> 비FA로 고정
+    //  - 예상 FA 시기보다 먼저 시작하는 1년 계약 -> FA도 비FA도 아닌 단년(연봉) 계약 (비FA는 다년계약만)
+    //  - FA 시기 이후 시작 -> FA (1년 계약 가능)
+    const multi = it.years + it.optYears >= 2;
+    const due = t === 'new' ? faDueOf(it.pid, it.start) : null;
+    const early = due != null && it.start < due;
+    const forced = early && multi, annual = early && !multi, nf = $('f-nonfa'), nfNote = $('f-nonfa-note');
+    if (forced || annual) { nf.checked = forced; nf.disabled = true; nf.dataset.forced = '1'; }
     else { if (nf.dataset.forced) { nf.checked = false; nf.dataset.forced = ''; } nf.disabled = false; }
-    nfNote.hidden = !forced;
+    nfNote.hidden = !(forced || annual);
     if (forced) nfNote.textContent = `예상 FA 시기(${due} 시즌 전)보다 먼저 시작하는 다년계약이라 비FA로 처리합니다.`;
+    if (annual) nfNote.textContent = `예상 FA 시기(${due} 시즌 전)의 1년 계약은 FA·비FA 계약이 아닌 단년(연봉) 계약으로 처리합니다. 비FA는 다년계약만 가능합니다.`;
     if (nf.checked) it.nonFa = true;
-    if (it.years < 1) errs.push('보장 연수는 1년 이상이어야 합니다.');
+    if (annual) it.annual = true;
+    if (it.nonFa && !multi) errs.push('비FA 계약은 다년계약만 가능합니다. 1년 계약은 FA로 두거나 기간을 2년 이상으로 늘리세요.');
+    const optOnly = t === 'edit' && form.orig && form.orig.ge < YEARS[0];     // 보장 기간이 이미 지난 계약 고치기
+    if (it.years < (optOnly ? 0 : 1)) errs.push('보장 연수는 1년 이상이어야 합니다.');
+    if (optOnly && it.years < 1 && it.optYears < 1) errs.push('보장 연수나 옵션 연장 연수를 넣으세요.');
+    if (ob.some(b => b.amount > 0 && b.years <= 0) || ob.slice(1).some(b => b.years <= 0)) errs.push('옵션 연장마다 연수를 1년 이상 넣으세요.');
+    if (ob.some(b => b.years > 0 && b.amount <= 0)) errs.push('옵션 연장 연수를 넣었으면 금액도 넣으세요.');
     if ([it.bonus, it.salary, it.option, it.optAmount].some(v => v < 0)) errs.push('금액은 0 이상이어야 합니다.');
-    if (it.optYears > 0 && it.optAmount <= 0) errs.push('옵션 연장 연수를 넣었으면 금액도 넣으세요.');
     if (form.gap) {
       const end = it.start + it.years + it.optYears - 1;
       if (form.gap.kind === 'multi' && it.years < 2) errs.push('다년 계약은 보장 2년 이상이어야 합니다.');
@@ -1815,9 +1887,10 @@
   // "4년 80억", 옵션 연장이 있으면 "5+3년 310억"(옵션 포함 총액)
   function totalLabel(it) {
     if (!it || it.type === 'delete') return '';
-    const n = it.years || 0, oy = it.optYears || 0;
+    const n = it.years || 0;
     const tot = Array.isArray(it.perYear) && it.perYear.length ? it.perYear.reduce((s, v) => s + num(v), 0) : num(it.bonus) + num(it.salary) + num(it.option) + num(it.optAmount);
-    return `${oy ? `${n}+${oy}` : n}년 ${tot.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}억`;
+    const past = !n && it.pastG ? it.pastG : null;
+    return `${[...(n ? [n] : past ? [past.n] : []), ...optBlocksOf(it).map(b => b.years)].join('+') || 0}년 ${(tot + (past ? num(past.tot) : 0)).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}억`;
   }
   function preview() {
     const { it, errs } = readForm();
@@ -1850,9 +1923,10 @@
     fillPlayers();
     form = { editId: null, createdAt: null, orig: null, newPid: null, before: null, viol: [], gap: null };
     ['f-player', 'f-team', 'f-start', 'f-years', 'f-oyears'].forEach(id => { $(id).disabled = false; });
+    $('f-oadd').disabled = false;
     $('f-gapnote').hidden = true;
     ['f-bonus', 'f-salary', 'f-option', 'f-oamount'].forEach(id => $(id).value = 0);
-    $('f-years').value = 4; $('f-oyears').value = 0; $('f-note').value = ''; $('f-peryear-on').checked = false; $('f-peryear').value = ''; $('f-nonfa').checked = false; $('f-nonfa').disabled = false; $('f-nonfa').dataset.forced = '';
+    $('f-years').value = 4; setOptBlocks([]); $('f-note').value = ''; $('f-peryear-on').checked = false; $('f-peryear').value = ''; $('f-nonfa').checked = false; $('f-nonfa').disabled = false; $('f-nonfa').dataset.forced = '';
     $('f-start').value = String(YEARS[0]);
     if (opt.editId) {
       const c = store.items.find(x => x.id === opt.editId);
@@ -1867,7 +1941,7 @@
       }
       if (c.type !== 'delete') {
         $('f-team').value = c.team; $('f-start').value = String(c.start); $('f-years').value = c.years; $('f-bonus').value = c.bonus; $('f-salary').value = c.salary;
-        $('f-option').value = c.option; $('f-oyears').value = c.optYears || 0; $('f-oamount').value = c.optAmount || 0;
+        $('f-option').value = c.option; setOptBlocks(optBlocksOf(c));
         if (c.perYear) { $('f-peryear-on').checked = true; $('f-peryear').value = c.perYear.join(', '); }
         $('f-nonfa').checked = !!c.nonFa;
       }
@@ -1906,6 +1980,8 @@
   $('f-orig').addEventListener('change', () => { if (ftype() === 'edit') prefillFromOrig(); else preview(); });
   ['f-team', 'f-start', 'f-years', 'f-bonus', 'f-salary', 'f-option', 'f-oyears', 'f-oamount', 'f-peryear', 'f-note'].forEach(id => $(id).addEventListener('input', preview));
   $('f-peryear-on').addEventListener('change', syncForm);
+  $('f-nonfa').addEventListener('change', preview);
+  $('f-oadd').addEventListener('click', () => { if ($('f-oblocks').children.length < MAX_OBLOCKS - 1) { addOptBlockRow(); preview(); $('f-oblocks').lastElementChild.querySelector('input').focus(); } });
   $('f-cancel').addEventListener('click', closeForm);
   $('cc-modal').addEventListener('click', (e) => { if (e.target === $('cc-modal')) closeForm(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('sc-modal').classList.contains('open')) { closeCell(); return; } if ($('ci-modal').classList.contains('open')) { closeContract(); return; } closeForm(); $('io-modal').classList.remove('open'); $('tr-modal').classList.remove('open'); $('cf-modal').classList.remove('open'); CF = null; } });
@@ -2026,10 +2102,10 @@
       openForm({ pid: it.pid, type: 'new', team: g.team });
       form.gap = g;
       $('f-team').value = g.team; $('f-start').value = String(g.from);
-      $('f-years').value = k === 'single' ? 1 : (g.to - g.from + 1); $('f-oyears').value = 0;
+      $('f-years').value = k === 'single' ? 1 : (g.to - g.from + 1); setOptBlocks([]);
       ['f-bonus', 'f-salary', 'f-option', 'f-oamount'].forEach(id => $(id).value = 0);
       ['f-player', 'f-team'].forEach(id => { $(id).disabled = true; });
-      if (k === 'single') { $('f-years').disabled = true; $('f-oyears').disabled = true; }
+      if (k === 'single') { $('f-years').disabled = true; $('f-oyears').disabled = true; renumberOptBlocks(); }
       $('f-gapnote').hidden = false;
       $('f-gapnote').textContent = `빈 기간 ${span(g.from, g.to)} 채우기 · 방금 추가한 새 계약(${g.newLabel})과 겹치는 기간으로는 저장되지 않습니다.`;
       syncForm();
@@ -2073,8 +2149,11 @@
                    createdAt: num(x.createdAt) || Date.now(), updatedAt: Date.now() };
       for (const k of ['start', 'years', 'bonus', 'salary', 'option', 'optYears', 'optAmount', 'origStart', 'origEnd']) if (x[k] != null) it[k] = num(x[k]);
       if (Array.isArray(x.perYear)) it.perYear = x.perYear.map(num);
+      if (Array.isArray(x.optBlocks)) it.optBlocks = x.optBlocks.slice(0, MAX_OBLOCKS).map(b => ({ years: Math.round(num(b?.years)), amount: num(b?.amount) })).filter(b => b.years > 0);
       if (x.origLabel) it.origLabel = String(x.origLabel).slice(0, 60);
+      if (x.pastG && typeof x.pastG === 'object') it.pastG = { n: Math.round(num(x.pastG.n)), tot: num(x.pastG.tot) };
       if (x.nonFa) it.nonFa = true;
+      if (x.annual) it.annual = true;
       await store.put(it);
     }
     $('io-modal').classList.remove('open');
@@ -2095,21 +2174,29 @@
     if (c.cu) {
       const it = store.items.find(x => x.id === c.cu);
       if (!it) return null;
-      const n = Math.max(1, Math.round(it.years || 1)), oy = Math.max(0, Math.round(it.optYears || 0));
+      const n = gYearsOf(it), blocks = optBlocksOf(it);
       const per = Array.isArray(it.perYear) && it.perYear.length ? it.perYear.map(num) : null;
       const gTot = per ? per.slice(0, n).reduce((s, v) => s + v, 0) : num(it.bonus) + num(it.salary) + num(it.option);
-      return { src: 'cu:' + it.id, team: it.team, fa: !it.nonFa, sg: 2026, old: false, custom: true, per,
-        g: { s: it.start, e: it.start + n - 1, n, tot: gTot, bon: per ? 0 : num(it.bonus), opt: per ? 0 : num(it.option) },
-        x: oy ? { s: it.start + n, e: it.start + n + oy - 1, n: oy, tot: per ? per.slice(n).reduce((s, v) => s + v, 0) : num(it.optAmount), opt: 0 } : null };
+      let s = it.start + n, off = n;
+      const parts = blocks.map(b => { const q = { s, e: s + b.years - 1, n: b.years, tot: per ? per.slice(off, off + b.years).reduce((a2, v) => a2 + v, 0) : b.amount, opt: 0 }; s += b.years; off += b.years; return q; });
+      return { src: 'cu:' + it.id, team: it.team, fa: !it.nonFa && !it.annual, annual: !!it.annual, sg: 2026, old: false, custom: true, per, pastG: !n && it.pastG ? it.pastG : null,
+        g: { s: it.start, e: it.start + n - 1, n, tot: gTot, bon: per ? 0 : num(it.bonus), opt: per ? 0 : num(it.option) }, x: mergeParts(parts) };
     }
     const terms = (p.ct || []).slice().sort((a, b) => a.s - b.s);
     const t = terms.find(q => q.s <= y && y <= q.e);
     if (!t) return null;
-    let g = t, x = null;
-    if (t.o) { g = [...terms].reverse().find(q => !q.o && q.e < t.s) || null; x = t; }
-    else x = terms.find(q => q.o && q.s === t.e + 1) || null;
-    if (!g) { g = { ...t, o: false }; x = null; }
-    return { src: 'base:' + g.s, team: g.team, fa: g.fa !== false, sg: g.sg, old: g.sg < 2026, custom: false, g, x };
+    // 보장 구간 g 뒤에 바로 이어지는 옵션 구간들(연달아 붙은 옵션 포함)을 x 하나로 묶는다
+    const chain = (from) => { const out = []; for (let q; (q = terms.find(z => z.o && z.s === from)); from = q.e + 1) out.push(q); return out; };
+    let g = t.o ? [...terms].reverse().find(q => !q.o && q.e < t.s) || null : t;
+    let parts = g ? chain(g.e + 1) : [];
+    if (t.o && !parts.includes(t)) { g = null; parts = []; }
+    if (!g) { g = { ...t, o: false }; parts = chain(t.e + 1); }
+    return { src: 'base:' + g.s, team: g.team, fa: g.fa !== false, sg: g.sg, old: g.sg < 2026, custom: false, g, x: mergeParts(parts) };
+  }
+  function mergeParts(parts) {
+    if (!parts.length) return null;
+    return { s: parts[0].s, e: parts[parts.length - 1].e, n: parts.reduce((a, q) => a + q.n, 0), tot: parts.reduce((a, q) => a + q.tot, 0),
+             opt: parts.reduce((a, q) => a + (q.opt || 0), 0), oo: parts.flatMap(q => q.oo || []), parts };
   }
   // 표 한 줄에서 보여 줄 "현재 진행 중인 계약": 고른 연도의 계약, 없으면 2027년 이후 첫 계약
   function rowContract(p) {
@@ -2117,7 +2204,8 @@
     for (const y of YEARS) { const k = contractOf(p, y); if (k) return k; }
     return null;
   }
-  const contractLabel = (k) => `${k.x ? `${k.g.n}+${k.x.n}` : k.g.n}년 ${fmtE(k.g.tot + (k.x ? k.x.tot : 0))}억`;
+  const kindLabel = (k) => (k.annual ? '단년' : k.fa ? 'FA' : '비FA');
+  const contractLabel = (k) => `${[...(k.g.n ? [k.g.n] : k.pastG ? [k.pastG.n] : []), ...(k.x ? k.x.parts.map(q => q.n) : [])].join('+') || 0}년 ${fmtE(k.g.tot + (k.pastG ? num(k.pastG.tot) : 0) + (k.x ? k.x.tot : 0))}억`;
 
   // 계약 기간의 해마다 계약금 몫·연봉·옵션 (억). sal/opt는 사용자 조정 반영, salIni/optDef는 손대기 전 값
   function contractYears(p, k) {
@@ -2133,7 +2221,8 @@
                   past: y <= 2026, oo: (a?.oo || []).includes(y) || ooData(y), salSet: a?.sal?.[y] != null, optSet: a?.opt?.[y] != null });
     }
     if (k.x) for (const y of rangeY(k.x.s, k.x.e)) {
-      const salIni = k.per ? (k.per[y - g.s] ?? 0) : (k.x.tot - k.x.opt) / k.x.n, optDef = k.per ? 0 : k.x.opt / k.x.n;
+      const q = k.x.parts.find(z => z.s <= y && y <= z.e) || k.x;
+      const salIni = k.per ? (k.per[y - g.s] ?? 0) : (q.tot - (q.opt || 0)) / q.n, optDef = k.per ? 0 : (q.opt || 0) / q.n;
       rows.push({ y, seg: 'x', bon: 0, salIni, sal: salIni, optDef, opt: a?.opt?.[y] ?? optDef, est: false, past: y <= 2026,
                   oo: (a?.oo || []).includes(y) || ooData(y), salSet: false, optSet: a?.opt?.[y] != null });
     }
@@ -2200,7 +2289,7 @@
     SC = { p, y, k, rows, row, oo: row.oo };
     const segLabel = row.seg === 'x' ? '옵션 연장 구간' : '보장 구간';
     $('sc-title').textContent = `${p.name} · ${y}년 연봉·옵션 설정`;
-    $('sc-sub').textContent = `${k.team} ${k.fa ? 'FA' : '비FA'} ${contractLabel(k)} (보장 ${k.g.s}~${k.g.e}${k.x ? `, 옵션 연장 ${k.x.s}~${k.x.e}` : ''}) · ${k.custom ? '커스텀 계약' : `${k.sg}년 체결`} · ${k.old ? '2026년 이전 체결: 시즌 실제 연봉 + 계약금/보장연수 + 옵션' : '(총액−옵션)/연수 + 옵션'}`;
+    $('sc-sub').textContent = `${k.team} ${kindLabel(k)} ${contractLabel(k)} (보장 ${k.g.s}~${k.g.e}${k.x ? `, 옵션 연장 ${k.x.parts.map(q => (q.s === q.e ? q.s : q.s + '~' + q.e)).join(' → ')}` : ''}) · ${k.custom ? '커스텀 계약' : `${k.sg}년 체결`} · ${k.old ? '2026년 이전 체결: 시즌 실제 연봉 + 계약금/보장연수 + 옵션' : '(총액−옵션)/연수 + 옵션'}`;
     const salOn = k.old && !k.custom && row.seg === 'g';
     $('sc-sal-sec').hidden = !salOn;
     if (salOn) {
@@ -2363,12 +2452,12 @@
     const { p, k } = CI;
     const { rows, gaps } = contractYears(p, k);
     const a = adjustOf(p.pid, k.src);
-    $('ci-title').textContent = `${p.name} · ${k.team} ${k.fa ? 'FA' : '비FA'} 계약`;
+    $('ci-title').textContent = `${p.name} · ${k.team} ${kindLabel(k)} 계약`;
     const chip = (l, v) => `<span class="ci-chip"><span>${l}</span><b>${v}</b></span>`;
     $('ci-meta').innerHTML = [
-      chip('규모', contractLabel(k)), chip('보장', `${k.g.s}~${k.g.e} (${k.g.n}년)`), chip('계약금', fmtE(k.g.bon) + '억'),
+      chip('규모', contractLabel(k)), chip('보장', k.g.n ? `${k.g.s}~${k.g.e} (${k.g.n}년)` : k.pastG ? `${k.pastG.n}년 · ${k.g.e}년 종료` : '없음'), chip('계약금', fmtE(k.g.bon) + '억'),
       chip('보장 연봉', fmtE(salaryPool(k)) + '억'), chip('옵션', fmtE(k.g.opt) + '억'),
-      ...(k.x ? [chip('옵션 연장', `${k.x.s}~${k.x.e} ${fmtE(k.x.tot)}억`)] : []),
+      ...(k.x ? [chip('옵션 연장', k.x.parts.map(q => `${q.s === q.e ? q.s : q.s + '~' + q.e} ${fmtE(q.tot)}억`).join(' → '))] : []),
       chip('체결', k.custom ? '커스텀 계약' : `${k.sg}년${k.old ? ' (구방식)' : ''}`),
     ].join('');
     const all = [...rows, ...gaps.map(y => ({ y, gap: true }))].sort((r1, r2) => r1.y - r2.y);
