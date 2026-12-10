@@ -2226,6 +2226,11 @@
       rows.push({ y, seg: 'x', bon: 0, salIni, sal: salIni, optDef, opt: a?.opt?.[y] ?? optDef, est: false, past: y <= 2026,
                   oo: (a?.oo || []).includes(y) || ooData(y), salSet: false, optSet: a?.opt?.[y] != null });
     }
+    // 샐러리캡 초과 억제(옵션 실행률 < 1)가 걸린 해는 직접 정하지 않은 옵션을 그 비율만큼만 반영 (표의 산정액과 같게)
+    for (const r of rows) {
+      r.rate = !r.optSet && YEARS.includes(r.y) ? (M.teams[currentTeam]?.years?.[r.y]?.rate ?? 1) : 1;
+      r.optEff = r.opt * r.rate;
+    }
     // 군 복무 등으로 쉰 해 (구방식 계약에서 연봉 기록이 없는 해)
     const gaps = k.old && g.ys ? rangeY(g.s, g.e).filter(y => !g.ys[y]) : [];
     return { rows, gaps };
@@ -2298,11 +2303,14 @@
     }
     const pool = optPool(k, row.seg);
     $('sc-opt-seg').textContent = `${segLabel} 옵션 총액 ${fmtE(pool)}억`;
-    $('sc-opt-ini').textContent = `${fmtE(row.optDef)}억`;
-    $('sc-opt').value = String(R2(row.opt));
+    $('sc-opt-ini').innerHTML = row.rate < 1
+      ? `${fmtE(row.optEff)}억 <small class="rate-note">상한 맞춤 ${Math.round(row.rate * 100)}% (전액 ${fmtE(row.optDef)}억)</small>`
+      : `${fmtE(row.opt)}억`;
+    SC.optIni = R2(row.optEff);
+    $('sc-opt').value = String(SC.optIni);
     $('sc-opt').max = String(pool); $('sc-opt').disabled = pool <= 0; $('sc-rate').disabled = pool <= 0 || row.optDef <= 0;
     $('sc-rate').max = row.optDef > 0 ? String(Math.round(pool / row.optDef * 1000) / 10) : '0';
-    $('sc-rate').value = row.optDef > 0 ? String(Math.round(row.opt / row.optDef * 1000) / 10) : '0';
+    $('sc-rate').value = row.optDef > 0 ? String(Math.round(row.optEff / row.optDef * 1000) / 10) : '0';
     $('sc-warn').hidden = true; $('sc-err').textContent = '';
     setOoBtn($('sc-oo'), SC.oo);
     scRender();
@@ -2315,7 +2323,8 @@
     const { k, rows, row } = SC;
     const salOn = !$('sc-sal-sec').hidden;
     const newSal = salOn ? num($('sc-sal').value) : row.sal;
-    const newOpt = num($('sc-opt').value);
+    const inOpt = num($('sc-opt').value);
+    const newOpt = Math.abs(inOpt - SC.optIni) < 0.005 ? row.optEff : inOpt;   // 손대지 않았으면 반올림 전 값 그대로
     const gRows = rows.filter(r => r.seg === 'g');
     const salSum = gRows.reduce((s, r) => s + (r.y === row.y ? newSal : r.sal), 0);
     const salIniSum = gRows.reduce((s, r) => s + r.salIni, 0);
@@ -2337,18 +2346,19 @@
       const others = st.salSum - st.newSal;
       $('sc-sal-pool').innerHTML = `보장 연봉 총액 <b>${fmtE(st.sPool)}억</b> · 다른 해 연봉 합 ${fmtE(others)}억 → 이 해에 넣을 수 있는 최대 <b>${fmtE(Math.max(0, st.salLimit - others))}억</b>`;
     }
-    const dO = st.newOpt - row.optDef;
+    const dO = st.newOpt - row.optEff;
     $('sc-opt-d').textContent = signE(dO) + '억'; $('sc-opt-d').className = dO > 0.004 ? 'up' : dO < -0.004 ? 'down' : '';
     const oOthers = st.optSum - st.newOpt;
-    $('sc-opt-pool').innerHTML = st.oPool > 0
+    $('sc-opt-pool').innerHTML = (row.rate < 1 && Math.abs(st.newOpt - row.optEff) < 0.005
+      ? `<span class="rate-note">샐러리캡 초과 억제: 이 해 옵션은 ${Math.round(row.rate * 100)}%만 반영 중입니다. 값을 직접 정하면 그 값으로 고정됩니다.</span><br>` : '') + (st.oPool > 0
       ? `해당 구간 옵션 총액 <b>${fmtE(st.oPool)}억</b> · 다른 해 옵션 합 ${fmtE(oOthers)}억 → 이 해 최대 <b>${fmtE(Math.max(0, st.optLimit - oOthers))}억</b> · 배율은 기본 몫(${fmtE(row.optDef)}억) 대비, 최대 ${$('sc-rate').max}%`
-      : '이 구간에는 옵션이 없습니다.';
+      : '이 구간에는 옵션이 없습니다.');
     // 연도별 목록 (편집 중인 해 강조, 지난 시즌은 흐리게)
     $('sc-years').innerHTML = `<table class="sc-tbl"><thead><tr><th>연도</th><th>계약금 몫</th><th>연봉</th><th>옵션</th><th>합계</th></tr></thead><tbody>` +
       rows.map(r => {
-        const sal = r.y === row.y ? st.newSal : r.sal, opt = r.y === row.y ? st.newOpt : r.opt;
+        const sal = r.y === row.y ? st.newSal : r.sal, opt = r.y === row.y ? st.newOpt : r.optEff;
         return `<tr class="${r.y === row.y ? 'cur' : ''} ${r.past ? 'past' : ''}"><td>${r.y}${r.seg === 'x' ? ' <span class="hint">옵션연장</span>' : ''}${r.past ? ' <span class="hint">지난 시즌</span>' : ''}</td>
-          <td>${fmtE(r.bon)}</td><td>${fmtE(sal)}${r.est && r.y !== row.y ? '<span class="hint">추정</span>' : ''}</td><td>${fmtE(opt)}</td><td><b>${fmtE(r.bon + sal + opt)}</b></td></tr>`;
+          <td>${fmtE(r.bon)}</td><td>${fmtE(sal)}${r.est && r.y !== row.y ? '<span class="hint">추정</span>' : ''}</td><td>${fmtE(opt)}${r.y !== row.y && r.rate < 1 ? ` <span class="hint">${Math.round(r.rate * 100)}%</span>` : ''}</td><td><b>${fmtE(r.bon + sal + opt)}</b></td></tr>`;
       }).join('') + `</tbody></table>`;
     const msgs = [];
     if (st.salOver) msgs.push(`연봉 합계가 보장 연봉 총액(${fmtE(st.sPool)}억)을 ${fmtE(st.salExcess)}억 넘습니다.`);
@@ -2393,7 +2403,7 @@
       const setSal = (y, v, ini) => { if (Math.abs(v - ini) < 0.005) delete a.sal[y]; else a.sal[y] = R2(v); };
       const setOpt = (y, v, ini) => { if (Math.abs(v - ini) < 0.005) delete a.opt[y]; else a.opt[y] = R2(v); };
       if (st.salOn) setSal(row.y, newSal, row.salIni);
-      setOpt(row.y, newOpt, row.optDef);
+      setOpt(row.y, newOpt, row.optSet ? row.optDef : row.optEff);
       for (const [y, v] of Object.entries(salVals)) setSal(+y, v, rows.find(r => r.y === +y).salIni);
       for (const [y, v] of Object.entries(optVals)) setOpt(+y, v, rows.find(r => r.y === +y).optDef);
       const has = a.oo.includes(row.y);
@@ -2461,19 +2471,20 @@
       chip('체결', k.custom ? '커스텀 계약' : `${k.sg}년${k.old ? ' (구방식)' : ''}`),
     ].join('');
     const all = [...rows, ...gaps.map(y => ({ y, gap: true }))].sort((r1, r2) => r1.y - r2.y);
-    const max = Math.max(1e-9, ...rows.map(r => r.bon + r.sal + r.opt));
+    const max = Math.max(1e-9, ...rows.map(r => r.bon + r.sal + r.optEff));
     const w = (v) => (Math.max(0, v) / max * 100).toFixed(2) + '%';
     $('ci-bars').innerHTML = all.map(r => r.gap
       ? `<div class="ci-row past"><div class="ci-y">${r.y}</div><div class="ci-track"><span class="ci-gap">군 복무 등으로 쉰 해</span></div><div class="ci-v">—</div></div>`
       : `<div class="ci-row ${r.past ? 'past' : ''}">
           <div class="ci-y">${r.y}${r.seg === 'x' ? '<small>옵션연장</small>' : r.past ? '<small>지난 시즌</small>' : ''}${r.oo ? ' <span class="badge oo">옵트아웃</span>' : ''}</div>
-          <div class="ci-track"><span class="b-bon" style="width:${w(r.bon)}" title="계약금 몫 ${fmtE(r.bon)}억"></span><span class="b-sal" style="width:${w(r.sal)}" title="연봉 ${fmtE(r.sal)}억${r.est ? ' (추정)' : ''}"></span><span class="b-opt" style="width:${w(r.opt)}" title="옵션 ${fmtE(r.opt)}억"></span></div>
-          <div class="ci-v">${fmtE(r.bon + r.sal + r.opt)}억<small>${fmtE(r.bon)} · ${fmtE(r.sal)}${r.est ? '*' : ''} · ${fmtE(r.opt)}</small></div>
+          <div class="ci-track"><span class="b-bon" style="width:${w(r.bon)}" title="계약금 몫 ${fmtE(r.bon)}억"></span><span class="b-sal" style="width:${w(r.sal)}" title="연봉 ${fmtE(r.sal)}억${r.est ? ' (추정)' : ''}"></span><span class="b-opt" style="width:${w(r.optEff)}" title="옵션 ${fmtE(r.optEff)}억${r.rate < 1 ? ` (상한 맞춤 ${Math.round(r.rate * 100)}%, 전액 ${fmtE(r.opt)}억)` : ''}"></span></div>
+          <div class="ci-v">${fmtE(r.bon + r.sal + r.optEff)}억<small>${fmtE(r.bon)} · ${fmtE(r.sal)}${r.est ? '*' : ''} · ${fmtE(r.optEff)}${r.rate < 1 ? `(${Math.round(r.rate * 100)}%)` : ''}</small></div>
         </div>`).join('');
     const rest = rows.filter(r => r.y >= YEARS[0]);
     const sum = (f) => rest.reduce((s, r) => s + r[f], 0);
-    $('ci-remain').innerHTML = `남은 계약 총액 (${YEARS[0]}년~ 현재 기준) <b>${fmtE(sum('bon') + sum('sal') + sum('opt'))}억</b>
-      <span class="hint">= 계약금 몫 ${fmtE(sum('bon'))} + 연봉 ${fmtE(sum('sal'))} + 옵션 ${fmtE(sum('opt'))}억 · 계약금은 보장 연수로 나눈 몫, * 표시는 추정 연봉, 옵션은 설정한 실수령액(없으면 균등 분배)</span>`;
+    const capped = rest.some(r => r.rate < 1);
+    $('ci-remain').innerHTML = `남은 계약 총액 (${YEARS[0]}년~ 현재 기준) <b>${fmtE(sum('bon') + sum('sal') + sum('optEff'))}억</b>
+      <span class="hint">= 계약금 몫 ${fmtE(sum('bon'))} + 연봉 ${fmtE(sum('sal'))} + 옵션 ${fmtE(sum('optEff'))}억 · 계약금은 보장 연수로 나눈 몫, * 표시는 추정 연봉, 옵션은 설정한 실수령액(없으면 균등 분배)${capped ? `, 샐러리캡 초과 억제가 걸린 해는 상한에 맞춘 실행률만큼(옵션 전액이면 ${fmtE(sum('opt'))}억)` : ''}</span>`;
     setOoBtn($('ci-oo'), !!a?.ooAny);
   }
   function closeContract() { $('ci-modal').classList.remove('open'); CI = null; }
